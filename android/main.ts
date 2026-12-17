@@ -3,7 +3,7 @@
  *
  * Run through the flake app `android`, or directly:
  *   deno run --allow-run --allow-env --allow-read --allow-write --allow-net \
- *     src/android.ts start Pixel_9_API_35
+ *     android/main.ts start Pixel_9_API_35
  *
  * Boot waiting, AVD identity verification and safe child termination are
  * adapted from serve-emu's emulator.ts (Apache-2.0), with parallel-safe
@@ -11,19 +11,119 @@
  */
 
 import { parseArgs } from "node:util";
-import {
-  errorMessage,
-  fail,
-  findOnPath,
-  isExecutableFile,
-  optionBool,
-  optionString,
-  parsePositiveInt,
-  run,
-  sleep,
-  tailLines,
-  tmpDir,
-} from "./common.ts";
+
+interface RunResult {
+  success: boolean;
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+interface RunOptions {
+  timeoutMs?: number;
+}
+
+const decoder = new TextDecoder();
+
+async function run(
+  command: string,
+  args: string[] = [],
+  options: RunOptions = {},
+): Promise<RunResult> {
+  const controller = new AbortController();
+  const timer = options.timeoutMs && options.timeoutMs > 0
+    ? setTimeout(() => controller.abort(), options.timeoutMs)
+    : undefined;
+  try {
+    const output = await new Deno.Command(command, {
+      args,
+      stdin: "null",
+      stdout: "piped",
+      stderr: "piped",
+      signal: controller.signal,
+    }).output();
+    return {
+      success: output.success,
+      code: output.code,
+      stdout: decoder.decode(output.stdout),
+      stderr: decoder.decode(output.stderr),
+    };
+  } catch (error) {
+    if (controller.signal.aborted) {
+      return {
+        success: false,
+        code: 124,
+        stdout: "",
+        stderr: `${command} timed out after ${options.timeoutMs}ms`,
+      };
+    }
+    return {
+      success: false,
+      code: 127,
+      stdout: "",
+      stderr: error instanceof Error ? error.message : String(error),
+    };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isExecutableFile(path: string): boolean {
+  try {
+    const stat = Deno.statSync(path);
+    return stat.isFile && ((stat.mode ?? 0) & 0o111) !== 0;
+  } catch {
+    return false;
+  }
+}
+
+function findOnPath(name: string): string | undefined {
+  const pathEnv = Deno.env.get("PATH") ?? "";
+  for (const dir of pathEnv.split(":")) {
+    if (!dir) continue;
+    const candidate = `${dir.replace(/\/+$/, "")}/${name}`;
+    if (isExecutableFile(candidate)) return candidate;
+  }
+  return undefined;
+}
+
+function tmpDir(): string {
+  const dir = Deno.env.get("TMPDIR");
+  return dir && dir.length > 0 ? dir.replace(/\/+$/, "") : "/tmp";
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function fail(program: string, message: string): never {
+  throw new Error(`${program}: ${message}`);
+}
+
+function tailLines(text: string, count = 20): string {
+  const lines = text.trimEnd().split(/\r?\n/);
+  return lines.slice(-count).join("\n");
+}
+
+function parsePositiveInt(value: string, what: string): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${what} must be a positive integer (got "${value}")`);
+  }
+  return parsed;
+}
+
+function optionString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function optionBool(value: unknown): boolean {
+  return value === true;
+}
 
 const MIN_PORT = 5554;
 const MAX_PORT = 5682;

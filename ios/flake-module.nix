@@ -9,7 +9,7 @@
         text = ''
           exec ${pkgs.deno}/bin/deno run --quiet --no-prompt \
             --allow-run --allow-env --allow-read --allow-write --allow-net \
-            ${../src}/ios.ts "$@"
+            ${./main.ts} "$@"
         '';
       };
     in

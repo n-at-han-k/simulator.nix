@@ -7,7 +7,7 @@ import {
   runtimeVersion,
   simctlArgs,
   type SimDevice,
-} from "../src/ios.ts";
+} from "../ios/main.ts";
 
 const IOS_RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-26-5";
 const OLD_IOS_RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-25-0";

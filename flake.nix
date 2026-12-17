@@ -28,7 +28,8 @@
           src = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [
-              ./src
+              ./android
+              ./ios
               ./tests
               ./deno.json
             ];
@@ -54,7 +55,7 @@
           };
 
           checks.typecheck = mkCheck "simulator-typecheck" ''
-            deno check --no-remote --no-lock src/common.ts src/android.ts src/ios.ts \
+            deno check --no-remote --no-lock android/main.ts ios/main.ts \
               tests/android_test.ts tests/ios_test.ts
           '';
 

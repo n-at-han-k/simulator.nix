@@ -2,7 +2,7 @@
  * iOS Simulator lifecycle: boot/wait and shutdown via `xcrun simctl`.
  *
  * Run through the flake app `ios`, or directly:
- *   deno run --allow-run --allow-env --allow-read src/ios.ts start "iPhone 17"
+ *   deno run --allow-run --allow-env --allow-read ios/main.ts start "iPhone 17"
  *
  * Adapted from serve-sim's simctl boot handling (Apache-2.0): only monitor a
  * boot we requested, without `simctl bootstatus -b`, which can block on
@@ -11,15 +11,86 @@
  */
 
 import { parseArgs } from "node:util";
-import {
-  errorMessage,
-  fail,
-  optionBool,
-  optionString,
-  parsePositiveInt,
-  run,
-  RunResult,
-} from "./common.ts";
+
+interface RunResult {
+  success: boolean;
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+interface RunOptions {
+  timeoutMs?: number;
+}
+
+const decoder = new TextDecoder();
+
+async function run(
+  command: string,
+  args: string[] = [],
+  options: RunOptions = {},
+): Promise<RunResult> {
+  const controller = new AbortController();
+  const timer = options.timeoutMs && options.timeoutMs > 0
+    ? setTimeout(() => controller.abort(), options.timeoutMs)
+    : undefined;
+  try {
+    const output = await new Deno.Command(command, {
+      args,
+      stdin: "null",
+      stdout: "piped",
+      stderr: "piped",
+      signal: controller.signal,
+    }).output();
+    return {
+      success: output.success,
+      code: output.code,
+      stdout: decoder.decode(output.stdout),
+      stderr: decoder.decode(output.stderr),
+    };
+  } catch (error) {
+    if (controller.signal.aborted) {
+      return {
+        success: false,
+        code: 124,
+        stdout: "",
+        stderr: `${command} timed out after ${options.timeoutMs}ms`,
+      };
+    }
+    return {
+      success: false,
+      code: 127,
+      stdout: "",
+      stderr: error instanceof Error ? error.message : String(error),
+    };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function fail(program: string, message: string): never {
+  throw new Error(`${program}: ${message}`);
+}
+
+function parsePositiveInt(value: string, what: string): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${what} must be a positive integer (got "${value}")`);
+  }
+  return parsed;
+}
+
+function optionString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function optionBool(value: unknown): boolean {
+  return value === true;
+}
 
 const UUID_RE =
   /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i;

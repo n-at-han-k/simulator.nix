@@ -1,5 +1,5 @@
-Portions of src/android.ts are adapted from serve-emu
+Portions of android/main.ts are adapted from serve-emu
 (https://github.com/jiunshinn/serve-emu), Apache-2.0.
 
-Portions of src/ios.ts are adapted from serve-sim
+Portions of ios/main.ts are adapted from serve-sim
 (https://github.com/EvanBacon/serve-sim), Apache-2.0.
