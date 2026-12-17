@@ -1,0 +1,8 @@
+{
+  "tasks": {
+    "check": "deno check src/android.ts src/ios.ts tests/android_test.ts tests/ios_test.ts",
+    "test": "deno test -A tests/",
+    "fmt": "deno fmt src tests",
+    "lint": "deno lint src tests"
+  }
+}

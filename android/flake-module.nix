@@ -3,27 +3,20 @@
   perSystem =
     { pkgs, ... }:
     let
-      start = pkgs.writeShellApplication {
-        name = "android-start";
-        runtimeInputs = [ pkgs.coreutils ];
-        text = builtins.readFile ./start.sh;
-      };
-      stop = pkgs.writeShellApplication {
-        name = "android-stop";
-        runtimeInputs = [ pkgs.coreutils ];
-        text = builtins.readFile ./stop.sh;
+      pkg = pkgs.writeShellApplication {
+        name = "android";
+        text = ''
+          exec ${pkgs.deno}/bin/deno run --quiet --no-prompt \
+            --allow-run --allow-env --allow-read --allow-write --allow-net \
+            ${../src}/android.ts "$@"
+        '';
       };
     in
     {
-      packages.android-start = start;
-      packages.android-stop = stop;
-      apps.android-start = {
+      packages.android = pkg;
+      apps.android = {
         type = "app";
-        program = "${start}/bin/android-start";
-      };
-      apps.android-stop = {
-        type = "app";
-        program = "${stop}/bin/android-stop";
+        program = "${pkg}/bin/android";
       };
     };
 }

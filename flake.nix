@@ -22,11 +22,44 @@
       ];
 
       perSystem =
-        { pkgs, config, ... }:
+        { pkgs, config, lib, ... }:
+        let
+          src = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./src
+              ./tests
+              ./deno.json
+            ];
+          };
+          mkCheck = name: buildPhase: pkgs.stdenvNoCC.mkDerivation {
+            inherit name src;
+            nativeBuildInputs = [ pkgs.deno ];
+            dontConfigure = true;
+            buildPhase = ''
+              runHook preBuild
+              export HOME=$TMPDIR
+              export DENO_DIR=$TMPDIR/deno
+              export DENO_NO_UPDATE_CHECK=1
+              ${buildPhase}
+              runHook postBuild
+            '';
+            installPhase = "touch $out";
+          };
+        in
         {
           devShells.default = pkgs.mkShell {
-            packages = builtins.attrValues config.packages;
+            packages = [ pkgs.deno ] ++ builtins.attrValues config.packages;
           };
+
+          checks.typecheck = mkCheck "simulator-typecheck" ''
+            deno check --no-remote --no-lock src/common.ts src/android.ts src/ios.ts \
+              tests/android_test.ts tests/ios_test.ts
+          '';
+
+          checks.test = mkCheck "simulator-test" ''
+            deno test --cached-only --no-remote --no-lock -A tests/
+          '';
         };
     };
 }
