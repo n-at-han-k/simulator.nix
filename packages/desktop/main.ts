@@ -221,9 +221,9 @@ async function screenshot(
     }
     return result.stdout;
   }
-  const tmp = `${Deno.env.get("TMPDIR")?.replace(/\/+$/, "") ?? "/tmp"}/simulator-screen-${
-    crypto.randomUUID()
-  }.png`;
+  const tmp = `${
+    Deno.env.get("TMPDIR")?.replace(/\/+$/, "") ?? "/tmp"
+  }/simulator-screen-${crypto.randomUUID()}.png`;
   try {
     const result = await run("xcrun", [
       "simctl",
@@ -251,7 +251,9 @@ async function adbShell(serial: string, args: string[]): Promise<string> {
   if (!adb) throw new Error("adb not found");
   const result = await run(adb, ["-s", serial, "shell", ...args]);
   if (!result.success) {
-    throw new Error(result.stderr.trim() || result.stdout.trim() || "adb failed");
+    throw new Error(
+      result.stderr.trim() || result.stdout.trim() || "adb failed",
+    );
   }
   return result.stdout.trim();
 }
@@ -523,7 +525,8 @@ const TOOLS = [
   },
   {
     name: "launch_app",
-    description: "Launch an app (Android package + optional activity, or iOS bundle id)",
+    description:
+      "Launch an app (Android package + optional activity, or iOS bundle id)",
     inputSchema: {
       type: "object",
       properties: {
@@ -549,7 +552,9 @@ function textResult(value: unknown, isError = false) {
     content: [
       {
         type: "text",
-        text: typeof value === "string" ? value : JSON.stringify(value, null, 2),
+        text: typeof value === "string"
+          ? value
+          : JSON.stringify(value, null, 2),
       },
     ],
     ...(isError ? { isError: true } : {}),
@@ -569,7 +574,12 @@ async function callTool(
   }
 
   if (name === "screenshot") {
-    if (!device) return textResult("No running Android emulator or booted iOS simulator", true);
+    if (!device) {
+      return textResult(
+        "No running Android emulator or booted iOS simulator",
+        true,
+      );
+    }
     const png = await screenshot(device);
     let binary = "";
     for (const byte of png) binary += String.fromCharCode(byte);
@@ -582,16 +592,28 @@ async function callTool(
   }
 
   if (!device) {
-    return textResult("No running Android emulator or booted iOS simulator", true);
+    return textResult(
+      "No running Android emulator or booted iOS simulator",
+      true,
+    );
   }
 
   if (name === "tap") {
-    if (device.platform !== "android") return textResult("tap is only implemented for Android", true);
-    await adbShell(device.serial, ["input", "tap", String(args.x), String(args.y)]);
+    if (device.platform !== "android") {
+      return textResult("tap is only implemented for Android", true);
+    }
+    await adbShell(device.serial, [
+      "input",
+      "tap",
+      String(args.x),
+      String(args.y),
+    ]);
     return textResult({ ok: true });
   }
   if (name === "swipe") {
-    if (device.platform !== "android") return textResult("swipe is only implemented for Android", true);
+    if (device.platform !== "android") {
+      return textResult("swipe is only implemented for Android", true);
+    }
     await adbShell(device.serial, [
       "input",
       "swipe",
@@ -604,14 +626,22 @@ async function callTool(
     return textResult({ ok: true });
   }
   if (name === "type_text") {
-    if (device.platform !== "android") return textResult("type_text is only implemented for Android", true);
+    if (device.platform !== "android") {
+      return textResult("type_text is only implemented for Android", true);
+    }
     const text = String(args.text ?? "").replaceAll(" ", "%s");
     await adbShell(device.serial, ["input", "text", shellQuote(text)]);
     return textResult({ ok: true });
   }
   if (name === "press_key") {
-    if (device.platform !== "android") return textResult("press_key is only implemented for Android", true);
-    await adbShell(device.serial, ["input", "keyevent", keycodeFor(String(args.key ?? ""))]);
+    if (device.platform !== "android") {
+      return textResult("press_key is only implemented for Android", true);
+    }
+    await adbShell(device.serial, [
+      "input",
+      "keyevent",
+      keycodeFor(String(args.key ?? "")),
+    ]);
     return textResult({ ok: true });
   }
   if (name === "open_url") {
@@ -626,8 +656,15 @@ async function callTool(
         shellQuote(url),
       ]);
     } else {
-      const result = await run("xcrun", ["simctl", "openurl", device.udid, url]);
-      if (!result.success) throw new Error(result.stderr.trim() || "simctl openurl failed");
+      const result = await run("xcrun", [
+        "simctl",
+        "openurl",
+        device.udid,
+        url,
+      ]);
+      if (!result.success) {
+        throw new Error(result.stderr.trim() || "simctl openurl failed");
+      }
     }
     return textResult({ ok: true });
   }
@@ -636,7 +673,12 @@ async function callTool(
     if (device.platform === "android") {
       const activity = args.activity ? String(args.activity) : undefined;
       if (activity) {
-        await adbShell(device.serial, ["am", "start", "-n", `${pkg}/${activity}`]);
+        await adbShell(device.serial, [
+          "am",
+          "start",
+          "-n",
+          `${pkg}/${activity}`,
+        ]);
       } else {
         await adbShell(device.serial, [
           "monkey",
@@ -649,7 +691,9 @@ async function callTool(
       }
     } else {
       const result = await run("xcrun", ["simctl", "launch", device.udid, pkg]);
-      if (!result.success) throw new Error(result.stderr.trim() || "simctl launch failed");
+      if (!result.success) {
+        throw new Error(result.stderr.trim() || "simctl launch failed");
+      }
     }
     return textResult({ ok: true });
   }
@@ -658,8 +702,15 @@ async function callTool(
     if (device.platform === "android") {
       await adbShell(device.serial, ["am", "force-stop", pkg]);
     } else {
-      const result = await run("xcrun", ["simctl", "terminate", device.udid, pkg]);
-      if (!result.success) throw new Error(result.stderr.trim() || "simctl terminate failed");
+      const result = await run("xcrun", [
+        "simctl",
+        "terminate",
+        device.udid,
+        pkg,
+      ]);
+      if (!result.success) {
+        throw new Error(result.stderr.trim() || "simctl terminate failed");
+      }
     }
     return textResult({ ok: true });
   }
@@ -680,15 +731,21 @@ async function handleMcp(request: Request): Promise<Response> {
     try {
       const host = new URL(origin).hostname;
       if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
-        return Response.json(jsonRpcError(null, -32600, "Forbidden origin"), { status: 403 });
+        return Response.json(jsonRpcError(null, -32600, "Forbidden origin"), {
+          status: 403,
+        });
       }
     } catch {
-      return Response.json(jsonRpcError(null, -32600, "Forbidden origin"), { status: 403 });
+      return Response.json(jsonRpcError(null, -32600, "Forbidden origin"), {
+        status: 403,
+      });
     }
   }
   const token = Deno.env.get("SIMULATOR_MCP_TOKEN");
   if (token && request.headers.get("authorization") !== `Bearer ${token}`) {
-    return Response.json(jsonRpcError(null, -32000, "Unauthorized"), { status: 401 });
+    return Response.json(jsonRpcError(null, -32000, "Unauthorized"), {
+      status: 401,
+    });
   }
   if (request.method !== "POST") {
     return Response.json(jsonRpcError(null, -32000, "Method not allowed."), {
@@ -704,7 +761,9 @@ async function handleMcp(request: Request): Promise<Response> {
   try {
     message = await request.json();
   } catch {
-    return Response.json(jsonRpcError(null, -32700, "Parse error"), { status: 400 });
+    return Response.json(jsonRpcError(null, -32700, "Parse error"), {
+      status: 400,
+    });
   }
 
   if (message.id === undefined) {
@@ -726,12 +785,17 @@ async function handleMcp(request: Request): Promise<Response> {
         return Response.json(jsonRpc(message.id, { tools: TOOLS }));
       case "tools/call": {
         const name = String(message.params?.name ?? "");
-        const args = (message.params?.arguments ?? {}) as Record<string, unknown>;
+        const args = (message.params?.arguments ?? {}) as Record<
+          string,
+          unknown
+        >;
         const result = await callTool(name, args);
         return Response.json(jsonRpc(message.id, result));
       }
       default:
-        return Response.json(jsonRpcError(message.id, -32601, "Method not found"));
+        return Response.json(
+          jsonRpcError(message.id, -32601, "Method not found"),
+        );
     }
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error);
@@ -845,9 +909,12 @@ Deno.serve({ hostname: "127.0.0.1", port }, async (request) => {
         },
       });
     } catch (error) {
-      return new Response(error instanceof Error ? error.message : String(error), {
-        status: 503,
-      });
+      return new Response(
+        error instanceof Error ? error.message : String(error),
+        {
+          status: 503,
+        },
+      );
     }
   }
   if (url.pathname.startsWith("/api/")) {
@@ -862,7 +929,9 @@ Deno.serve({ hostname: "127.0.0.1", port }, async (request) => {
       if (url.pathname === "/api/tap") {
         const x = Number(body.x), y = Number(body.y);
         if (!Number.isFinite(x) || !Number.isFinite(y)) {
-          return Response.json({ error: "x and y are required" }, { status: 400 });
+          return Response.json({ error: "x and y are required" }, {
+            status: 400,
+          });
         }
         await inputTap(x, y);
         return Response.json({ ok: true });
@@ -918,4 +987,6 @@ Deno.serve({ hostname: "127.0.0.1", port: mcpPort }, async (request) => {
   }
   return new Response("not found", { status: 404 });
 });
-console.error(`Simulator MCP server listening on http://127.0.0.1:${mcpPort}/mcp`);
+console.error(
+  `Simulator MCP server listening on http://127.0.0.1:${mcpPort}/mcp`,
+);

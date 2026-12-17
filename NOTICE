@@ -1,5 +1,8 @@
-Portions of android/main.ts are adapted from serve-emu
+Portions of packages/android/main.ts are adapted from serve-emu
 (https://github.com/jiunshinn/serve-emu), Apache-2.0.
 
-Portions of ios/main.ts are adapted from serve-sim
+Portions of packages/ios/main.ts are adapted from serve-sim
 (https://github.com/EvanBacon/serve-sim), Apache-2.0.
+
+Packages/sdk is vendored from tapsmith (https://github.com/fork-handel/tapsmith),
+Apache-2.0, including its proto/tapsmith.proto.

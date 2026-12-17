@@ -10,9 +10,9 @@
     inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
-        ./android/flake-module.nix
-        ./ios/flake-module.nix
-        ./desktop/flake-module.nix
+        ./packages/android/flake-module.nix
+        ./packages/ios/flake-module.nix
+        ./packages/desktop/flake-module.nix
       ];
 
       systems = [
@@ -28,8 +28,8 @@
           src = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [
-              ./android
-              ./ios
+              ./packages/android
+              ./packages/ios
               ./tests
               ./deno.json
             ];
@@ -55,7 +55,7 @@
           };
 
           checks.typecheck = mkCheck "simulator-typecheck" ''
-            deno check --no-remote --no-lock android/main.ts ios/main.ts \
+            deno check --no-remote --no-lock packages/android/main.ts packages/ios/main.ts \
               tests/android_test.ts tests/ios_test.ts
           '';
 

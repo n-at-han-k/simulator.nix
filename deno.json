@@ -1,8 +1,20 @@
 {
+  "workspace": [
+    "./packages/android",
+    "./packages/ios",
+    "./packages/desktop",
+    "./packages/sdk"
+  ],
   "tasks": {
-    "check": "deno check android/main.ts ios/main.ts tests/android_test.ts tests/ios_test.ts",
+    "check": "deno check packages/android/main.ts packages/ios/main.ts tests/android_test.ts tests/ios_test.ts",
     "test": "deno test -A tests/",
-    "fmt": "deno fmt android ios tests",
-    "lint": "deno lint android ios tests"
+    "fmt": "deno fmt packages/android packages/ios packages/desktop tests",
+    "lint": "deno lint packages/android packages/ios packages/desktop tests"
+  },
+  "fmt": {
+    "exclude": ["packages/sdk"]
+  },
+  "lint": {
+    "exclude": ["packages/sdk"]
   }
 }

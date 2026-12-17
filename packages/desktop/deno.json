@@ -1,5 +1,5 @@
 {
-  "name": "simulator-desktop",
+  "name": "@simulator/desktop",
   "version": "0.1.0",
   "exports": "./main.ts",
   "desktop": {

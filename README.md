@@ -48,7 +48,7 @@ boot it requested. `--show-window` / `IOS_SHOW_WINDOW=1` opens Simulator.app.
 
 ```sh
 nix flake check
-nix develop --command deno check android/main.ts ios/main.ts tests/android_test.ts tests/ios_test.ts
+nix develop --command deno check packages/android/main.ts packages/ios/main.ts tests/android_test.ts tests/ios_test.ts
 nix develop --command deno test -A tests/
-nix develop --command deno fmt android ios tests
+nix develop --command deno fmt packages/android packages/ios packages/desktop tests
 ```

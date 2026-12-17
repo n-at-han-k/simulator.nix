@@ -6,7 +6,7 @@ import {
   parseAvdNames,
   parseConsoleAvdName,
   serialForTarget,
-} from "../android/main.ts";
+} from "../packages/android/main.ts";
 
 Deno.test("parseAdbDevicesOutput parses adb devices output", () => {
   const devices = parseAdbDevicesOutput(
