@@ -1,2 +1,2 @@
 /** Simulator control SDK. */
-export {};
+export * from "./src/index.ts";
