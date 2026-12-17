@@ -12,6 +12,7 @@
       imports = [
         ./android/flake-module.nix
         ./ios/flake-module.nix
+        ./desktop/flake-module.nix
       ];
 
       systems = [
@@ -22,7 +23,7 @@
       ];
 
       perSystem =
-        { pkgs, config, lib, ... }:
+        { pkgs, lib, ... }:
         let
           src = lib.fileset.toSource {
             root = ./.;
@@ -49,7 +50,7 @@
         in
         {
           devShells.default = pkgs.mkShell {
-            packages = [ pkgs.deno ] ++ builtins.attrValues config.packages;
+            packages = [ pkgs.deno ];
           };
 
           checks.typecheck = mkCheck "simulator-typecheck" ''
