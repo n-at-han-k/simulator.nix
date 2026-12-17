@@ -1,0 +1,2 @@
+/** Simulator control SDK. */
+export {};

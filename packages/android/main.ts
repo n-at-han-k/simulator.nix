@@ -6,8 +6,8 @@
  *     android/main.ts start Pixel_9_API_35
  *
  * Boot waiting, AVD identity verification and safe child termination are
- * adapted from serve-emu's emulator.ts (Apache-2.0), with parallel-safe
- * `-read-only` launch flags from tapsmith.
+ * adapted from serve-emu's emulator.ts (Apache-2.0); emulators launch with
+ * `-read-only` so multiple instances of one AVD can run side by side.
  */
 
 import { parseArgs } from "node:util";
