@@ -1,7 +1,0 @@
-Portions of packages/android/main.ts are adapted from serve-emu
-(https://github.com/jiunshinn/serve-emu), Apache-2.0.
-
-Portions of packages/ios/main.ts are adapted from serve-sim
-(https://github.com/EvanBacon/serve-sim), Apache-2.0.
-
-Packages/sdk is vendored from Tapsmith (Apache-2.0) and adapted for Deno.

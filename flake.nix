@@ -1,5 +1,5 @@
 {
-  description = "Start and stop Android emulators and iOS simulators";
+  description = "agent-device: device layer for AI agents (iOS, Android, desktop, web)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -10,9 +10,7 @@
     inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
-        ./packages/android/flake-module.nix
-        ./packages/ios/flake-module.nix
-        ./packages/desktop/flake-module.nix
+        ./packages/agent-device/flake-module.nix
       ];
 
       systems = [
@@ -23,45 +21,11 @@
       ];
 
       perSystem =
-        { pkgs, lib, ... }:
-        let
-          src = lib.fileset.toSource {
-            root = ./.;
-            fileset = lib.fileset.unions [
-              ./packages/android
-              ./packages/ios
-              ./tests
-              ./deno.json
-            ];
-          };
-          mkCheck = name: buildPhase: pkgs.stdenvNoCC.mkDerivation {
-            inherit name src;
-            nativeBuildInputs = [ pkgs.deno ];
-            dontConfigure = true;
-            buildPhase = ''
-              runHook preBuild
-              export HOME=$TMPDIR
-              export DENO_DIR=$TMPDIR/deno
-              export DENO_NO_UPDATE_CHECK=1
-              ${buildPhase}
-              runHook postBuild
-            '';
-            installPhase = "touch $out";
-          };
-        in
+        { pkgs, ... }:
         {
           devShells.default = pkgs.mkShell {
-            packages = [ pkgs.deno ];
+            packages = [ pkgs.nodejs_24 ];
           };
-
-          checks.typecheck = mkCheck "simulator-typecheck" ''
-            deno check --no-remote --no-lock packages/android/main.ts packages/ios/main.ts \
-              tests/android_test.ts tests/ios_test.ts
-          '';
-
-          checks.test = mkCheck "simulator-test" ''
-            deno test --cached-only --no-remote --no-lock -A tests/
-          '';
         };
     };
 }

@@ -1,54 +1,59 @@
 # simulator.nix
 
-Minimal, Deno-based Nix flake apps to start and stop an Android emulator or an
-iOS Simulator. Two outputs: `android` and `ios`, each with `start` and `stop`
-subcommands. The lifecycle logic is vendored from
-[serve-emu](https://github.com/jiunshinn/serve-emu) (Android) and
-[serve-sim](https://github.com/EvanBacon/serve-sim) (iOS), stripped down to
-boot/verify/stop handling.
+Packages [callstack/agent-device](https://github.com/callstack/agent-device)
+as a Nix flake app. agent-device is a CLI, daemon, MCP server, and Node.js
+API that lets AI coding agents inspect, control, and verify apps on iOS,
+Android, macOS, Linux, TV, and web targets — via token-efficient
+accessibility snapshots (`@e2 [button] "Add"`) instead of screenshots alone.
+It boots simulators/emulators itself (`boot`, or implicitly via `open`) and
+shuts down only devices it booted (`close`, `close --shutdown`).
 
-## Android
-
-```sh
-nix run .#android -- start Pixel_9_API_35
-nix run .#android -- start --avd Pixel_9_API_35 --port 5556 --restart
-nix run .#android -- stop emulator-5554       # or 5554; defaults to emulator-5554
-nix run .#android -- stop all
-```
-
-`android start` finds the SDK via `ANDROID_HOME`, `ANDROID_SDK_ROOT`,
-`~/Android/Sdk`, or `~/Library/Android/sdk` (or `emulator`/`adb` on `PATH`),
-allocates a free console port in 5554–5682, launches the emulator detached with
-`-read-only`, waits for `sys.boot_completed=1` and verifies the booted AVD is
-the one requested before printing the serial. If the AVD is already running it
-is reused (unless `--restart`). Headless (cold boot, SwiftShader) in CI, over
-SSH, or when Linux has no display; `ANDROID_HEADLESS=1`/`0` or
-`--window`/`--no-window` override it. `--gpu MODE` and `--boot-timeout SECONDS`
-override the defaults. Logs go to `$TMPDIR/android-simulator-<port>.log`.
-
-`android stop` asks the console to kill the emulator and waits for it to vanish
-from `adb devices`.
-
-## iOS (macOS only)
+Outputs: `.#default` (also `.#agent-device`) is generic agent-device;
+`#android` defaults to Android and `#ios` (macOS only) defaults to iOS,
+via `AGENT_DEVICE_PLATFORM` — an explicit `--platform` still wins.
 
 ```sh
-nix run .#ios -- start "iPhone 17"
-nix run .#ios -- start "iPhone 17" --show-window
-nix run .#ios -- stop "iPhone 17"
-nix run .#ios -- stop all
+nix run .# -- doctor
+nix run .#ios -- open Contacts
+nix run .#ios -- press @e2 --settle
+nix run .#ios -- screenshot ./evidence.png
+nix run .#ios -- close
+nix run .#android -- devices
 ```
 
-`ios start` resolves the simulator by name or UDID (or picks a booted iOS
-simulator / the newest available iPhone when omitted), runs `simctl boot` if
-needed, and waits with `simctl bootstatus <udid>` (without `-b`) only for a
-boot it requested. `--show-window` / `IOS_SHOW_WINDOW=1` opens Simulator.app.
-`--device-set PATH` / `IOS_DEVICE_SET` targets a CoreSimulator device set.
+Or expose it as MCP tools to your agent (`agent-device mcp`, stdio).
+
+## Packaging
+
+Upstream ships only an npm tarball: zero runtime dependencies (bundled by
+tsdown), prebuilt signed Android helper APKs, and the Apple
+runner/snapshot-bridge **sources**, which `xcodebuild` compiles on the host
+at first use. So this flake pins the tarball by hash (`fetchurl`), preserves
+its layout verbatim in the store, and wraps `bin/agent-device.mjs` with
+Node 24 (`>=22.12` required; web needs `>=24`). On Linux, `adb` from
+nixpkgs `android-tools` is put on `PATH`; the `emulator` binary and Xcode
+(`xcrun`/`xcodebuild`) still come from the host Android SDK / Xcode install.
+
+Runtime state (daemon registry, sessions, runner builds) lives in
+`~/.agent-device` (override: `AGENT_DEVICE_STATE_DIR`) — it must be a real
+writable directory, never a Nix store path. The update notifier is disabled
+in the wrapper (`AGENT_DEVICE_NO_UPDATE_NOTIFIER=1`); `plugins add` still
+runs real `npm install` for first-party plugins (macOS/Linux/web/cloud
+providers) unless you pre-provision them.
+
+agent-device is pre-1.0 (0.22.x) with breaking changes between minors.
+To bump: edit `version` and `hash` in
+`packages/agent-device/flake-module.nix`, e.g. with
+`nix store prefetch-file https://registry.npmjs.org/agent-device/-/agent-device-<version>.tgz`.
 
 ## Development
 
 ```sh
 nix flake check
-nix develop --command deno check packages/android/main.ts packages/ios/main.ts tests/android_test.ts tests/ios_test.ts
-nix develop --command deno test -A tests/
-nix develop --command deno fmt packages/android packages/ios packages/desktop tests
+nix build .#default .#android
+./result/bin/agent-device doctor
 ```
+
+This repo previously carried ad-hoc Deno lifecycle CLIs for Android/iOS, a
+desktop display/MCP app, and a vendored Tapsmith SDK. All of that was
+removed in favour of agent-device.
